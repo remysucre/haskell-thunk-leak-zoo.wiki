@@ -37,3 +37,25 @@ f :: [a] -> Int -> Int
 f [] c = c
 f (x : xs) !c = f xs (c + 1)
 ```
+
+##lazy monad `>>=`
+
+In [monad](../tree/master/monad/). When threading data, e.g. a state, monads can cause thunk leak when `>>=` evaluates the threaded data lazily: 
+
+```
+instance Monad Thunk where
+  T (x, n) >>= f =
+    let T (x', m) = f x
+    in T (x', m + n)
+  return x = T (x, 0)
+```
+
+where `n` in `T (x, n)` threads data along computation and can leak space. Add strictness to `x` and `n` to fix. 
+
+```
+instance Monad Thunk where
+  T (!x, !n) >>= f =
+    let T (x', m) = f x
+    in T (x', m + n)
+  return x = T (x, 0)
+```
