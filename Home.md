@@ -38,9 +38,9 @@ f [] c = c
 f (x : xs) !c = f xs (c + 1)
 ```
 
-##lazy monad `>>=`
+##lazy monad bind
 
-In [monad](../tree/master/monad/). When threading data, e.g. a state, monads can cause thunk leak when `>>=` evaluates the threaded data lazily: 
+In [`monad`](../tree/master/monad/). When threading data, e.g. a state, monads can cause thunk leak when `>>=` evaluates the threaded data lazily: 
 
 ```
 instance Monad Thunk where
