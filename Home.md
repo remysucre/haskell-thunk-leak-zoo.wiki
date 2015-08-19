@@ -1,4 +1,4 @@
-#BangPatterns
+#Thunk Leaks & Treatments
 
 To enable strictness annotation, put `{-# LANGUAGE BangPatterns #-}` at top of source. 
 
