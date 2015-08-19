@@ -1,6 +1,6 @@
 #Thunk Leaks & Treatments
 
-To enable strictness annotation, put `{-# LANGUAGE BangPatterns #-}` at top of source. 
+To enable strictness annotation, put `{-# LANGUAGE BangPatterns #-}` at top of source. Detailed profiles and full programs are found in linked directories at the top of each example. 
 
 ##fibonacci w/ accumulating parameter
 
