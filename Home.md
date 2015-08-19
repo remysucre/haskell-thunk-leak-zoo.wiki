@@ -59,3 +59,18 @@ instance Monad Thunk where
     in T (x', m + n)
   return x = T (x, 0)
 ```
+
+##recursively defined data
+[`recurse`](../tree/master/recurse): recursively defined data, usually infinite, can cause thunk leak: 
+
+```haskell
+u = 0 : go (head u) (tail u)
+go a as = a + 1 : go (head as) (tail as)
+```
+
+where thunks of `+` operation builds up in `a + 1`. To fix, add strictness before `a`: 
+
+```haskell
+u = 0 : go (head u) (tail u)
+go !a as = a + 1 : go (head as) (tail as)
+```
