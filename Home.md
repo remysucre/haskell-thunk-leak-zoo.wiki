@@ -74,3 +74,80 @@ where thunks of `+` operation builds up in `a + 1`. To fix, add strictness befor
 u = 0 : go (head u) (tail u)
 go !a as = a + 1 : go (head as) (tail as)
 ```
+
+##sum w/ accumulating parameter
+[`sumacc`](../tree/master/sumacc) is another instance of thunk leak caused by accumulating parameter: 
+
+```haskell
+sum' :: [Integer] -> Integer -> Integer
+sum' [] n = n 
+sum' (x:xs) n = sum' xs (x + n)
+```
+
+where the 2nd argument to sum' `n` leaks space. Add strictness to 'n' to fix. 
+
+```haskell
+sum' :: [Integer] -> Integer -> Integer
+sum' [] n = n 
+sum' (x:xs) !n = sum' xs (x + n)
+```
+
+##lazy MVar in concurrency
+[`thread`](../tree/master/thread) contains a lazily evaluated `MVar` which leaks space: 
+
+```haskell
+upgraderThread :: MVar [Int] -> Int -> IO ()
+upgraderThread chanMVar 0 = do
+  ns <- readMVar chanMVar
+  print ns
+upgraderThread chanMVar n = do job 
+    where
+        job = do
+            vlist <- takeMVar chanMVar
+            let reslist = strictList $ map id vlist
+            putMVar chanMVar reslist
+            upgraderThread chanMVar (n - 1)
+
+        strictList xs = if all p xs then xs else []
+            where p x = x `seq` True
+```
+
+where `map` builds up thunk in `MVar`. add strictness on `reslist` to fix: 
+
+```haskell
+upgraderThread :: MVar [Int] -> Int -> IO ()
+upgraderThread chanMVar 0 = do
+  ns <- readMVar chanMVar
+  print ns
+upgraderThread chanMVar n = do job 
+    where
+        job = do
+            vlist <- takeMVar chanMVar
+            let !reslist = strictList $ map id vlist
+            putMVar chanMVar reslist
+            upgraderThread chanMVar (n - 1)
+
+        strictList xs = if all p xs then xs else []
+            where p x = x `seq` True
+```
+
+##tick w/ accumulating parameter
+[`tick`](../tree/master/tick/) is yet another specimen of thunk leak caused by accumulating parameter. 
+
+```haskell
+f [] c = c 
+f (x : xs) c = f xs (uncurry (tick x) c)
+tick x c0 c1
+  | even x = (c0, c1 + 1)
+  | otherwise = (c0 + 1, c1) 
+```
+
+we have to add strictness to `c`, `c0` and `c1` to solve the leak
+
+```haskell
+f [] c = c 
+f (x : xs) !c = f xs (uncurry (tick x) c)
+tick x !c0 !c1
+  | even x = (c0, c1 + 1)
+  | otherwise = (c0 + 1, c1) 
+```
