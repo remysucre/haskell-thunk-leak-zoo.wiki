@@ -17,7 +17,7 @@ where `a` and `b` serve as accumulating parameters and will leak space if evalua
 ```haskell
 fib :: Int -> Integer -> Integer -> Integer
 fib 0 _ b = b
-fib n !a b = fib (n - 1) b (a + b)
+fib n !a b = fib (n - 1) b (a + b) -- bang a
 ```
 
 ##length w/ accumulating parameter
@@ -35,7 +35,7 @@ where `c` serve as accumulating parameters and will leak space if evaluated lazi
 ```haskell
 f :: [a] -> Int -> Int
 f [] c = c
-f (x : xs) !c = f xs (c + 1)
+f (x : xs) !c = f xs (c + 1) -- bang c
 ```
 
 ##lazy monad bind
@@ -54,7 +54,7 @@ where `n` in `T (x, n)` threads data along computation and can leak space. Add s
 
 ```haskell
 instance Monad Thunk where
-  T (!x, !n) >>= f =
+  T (!x, !n) >>= f = -- bang x & n
     let T (x', m) = f x
     in T (x', m + n)
   return x = T (x, 0)
@@ -72,7 +72,7 @@ where thunks of `+` operation builds up in `a + 1`. To fix, add strictness befor
 
 ```haskell
 u = 0 : go (head u) (tail u)
-go !a as = a + 1 : go (head as) (tail as)
+go !a as = a + 1 : go (head as) (tail as) -- bang a
 ```
 
 ##sum w/ accumulating parameter
@@ -89,7 +89,7 @@ where the 2nd argument to sum' `n` leaks space. Add strictness to 'n' to fix.
 ```haskell
 sum' :: [Integer] -> Integer -> Integer
 sum' [] n = n 
-sum' (x:xs) !n = sum' xs (x + n)
+sum' (x:xs) !n = sum' xs (x + n) -- bang n
 ```
 
 ##lazy MVar in concurrency
@@ -123,7 +123,7 @@ upgraderThread chanMVar n = do job
     where
         job = do
             vlist <- takeMVar chanMVar
-            let !reslist = strictList $ map id vlist
+            let !reslist = strictList $ map id vlist -- bang reslist
             putMVar chanMVar reslist
             upgraderThread chanMVar (n - 1)
 
@@ -146,8 +146,8 @@ we have to add strictness to `c`, `c0` and `c1` to solve the leak
 
 ```haskell
 f [] c = c 
-f (x : xs) !c = f xs (uncurry (tick x) c)
-tick x !c0 !c1
+f (x : xs) !c = f xs (uncurry (tick x) c) -- bang c
+tick x !c0 !c1 -- bang c0 & c1
   | even x = (c0, c1 + 1)
   | otherwise = (c0 + 1, c1) 
 ```
