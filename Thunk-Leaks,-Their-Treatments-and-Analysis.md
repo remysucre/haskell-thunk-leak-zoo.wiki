@@ -4,7 +4,7 @@ To enable strictness annotation, put `{-# LANGUAGE BangPatterns #-}` at top of s
 
 ##Fibonacci sequence with accumulating parameter
 
-[`fib`](fib/) demonstrates how a Fibonacci sequence implemented with accumulating parameters causes thunk leak: 
+[`fib`](../fib/) demonstrates how a Fibonacci sequence implemented with accumulating parameters causes thunk leak: 
 
 ```
 fib 0 _ b = b
